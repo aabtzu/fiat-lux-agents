@@ -32,6 +32,7 @@ from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
     ResultMessage,
+    StreamEvent,
     SystemMessage,
     TextBlock,
     ToolResultBlock,
@@ -76,7 +77,9 @@ _TOOL_RESULT_LIMIT = 4000
 class AgentEvent:
     """One step of an agent turn, in a form an app can store and show.
 
-    kind is one of: "init", "text", "tool_use", "tool_result", "result".
+    kind is one of: "init", "text_delta", "text", "tool_use", "tool_result", "result".
+    "text_delta" events (only with stream_text=True) carry text as it is generated; the
+    complete block then arrives as a "text" event.
     """
 
     kind: str
@@ -97,6 +100,7 @@ class ClassiqAgentBot:
         max_budget_usd: float = 2.0,
         system_append: str = DEFAULT_SYSTEM_APPEND,
         python_executable: str | Path | None = None,
+        stream_text: bool = False,
     ):
         self.plugin_path = Path(plugin_path or DEFAULT_PLUGIN_PATH).expanduser()
         self.classiq_dir = Path(classiq_dir or DEFAULT_CLASSIQ_DIR).expanduser()
@@ -105,6 +109,7 @@ class ClassiqAgentBot:
         self.max_turns = max_turns
         self.max_budget_usd = max_budget_usd
         self.system_append = system_append
+        self.stream_text = stream_text
         # A Python with the classiq package. Version-manager shims such as pyenv's fail inside
         # the sandbox (they write temp files outside it), so point at a real interpreter.
         self.python_executable = (
@@ -150,6 +155,7 @@ class ClassiqAgentBot:
             max_turns=self.max_turns,
             max_budget_usd=self.max_budget_usd,
             resume=resume_session_id,
+            include_partial_messages=self.stream_text,
             env=self._env(),
             sandbox={
                 "enabled": True,
@@ -177,6 +183,8 @@ class ClassiqAgentBot:
 
 def to_events(message: Any) -> list[AgentEvent]:
     """Convert one Agent SDK message into zero or more AgentEvents."""
+    if isinstance(message, StreamEvent):
+        return _text_delta(message)
     if isinstance(message, SystemMessage):
         if message.subtype != "init":
             return []
@@ -228,6 +236,17 @@ def to_events(message: Any) -> list[AgentEvent]:
                 },
             )
         ]
+    return []
+
+
+def _text_delta(message: StreamEvent) -> list[AgentEvent]:
+    # Subagent output (parent_tool_use_id set) is not part of the visible reply.
+    if message.parent_tool_use_id:
+        return []
+    event = message.event
+    delta = event.get("delta") or {}
+    if event.get("type") == "content_block_delta" and delta.get("type") == "text_delta":
+        return [AgentEvent("text_delta", text=delta.get("text", ""))]
     return []
 
 

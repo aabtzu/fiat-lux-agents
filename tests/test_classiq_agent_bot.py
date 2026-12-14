@@ -5,6 +5,7 @@ pytest.importorskip("claude_agent_sdk")
 from claude_agent_sdk import (
     AssistantMessage,
     ResultMessage,
+    StreamEvent,
     SystemMessage,
     TextBlock,
     ToolResultBlock,
@@ -94,3 +95,32 @@ def test_to_events_keeps_only_init_system_messages():
     [event] = to_events(init)
     assert event.kind == "init"
     assert event.data["session_id"] == "s1"
+
+
+def test_stream_text_turns_on_partial_messages(tmp_path):
+    assert (
+        ClassiqAgentBot(stream_text=True)
+        .build_options(tmp_path)
+        .include_partial_messages
+    )
+    assert not ClassiqAgentBot().build_options(tmp_path).include_partial_messages
+
+
+def test_text_deltas_become_events_and_other_stream_events_are_dropped():
+    def stream(event, parent=None):
+        return StreamEvent(
+            uuid="u", session_id="s", event=event, parent_tool_use_id=parent
+        )
+
+    text = {
+        "type": "content_block_delta",
+        "delta": {"type": "text_delta", "text": "Hel"},
+    }
+    tool_json = {"type": "content_block_delta", "delta": {"type": "input_json_delta"}}
+
+    assert [(e.kind, e.text) for e in to_events(stream(text))] == [
+        ("text_delta", "Hel")
+    ]
+    assert to_events(stream(tool_json)) == []
+    assert to_events(stream({"type": "message_start"})) == []
+    assert to_events(stream(text, parent="tool-1")) == []

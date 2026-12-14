@@ -32,7 +32,8 @@ async for event in bot.run("[Amit] Synthesize a 3-qubit GHZ state", "/data/ws/42
 | kind | text | data |
 |---|---|---|
 | `init` | empty | `session_id`, `skills`, `mcp_servers` |
-| `text` | agent prose | empty |
+| `text_delta` | a piece of agent prose as it is generated; only with `stream_text=True` | empty |
+| `text` | a complete block of agent prose | empty |
 | `tool_use` | short description, for example `Bash: python3 ghz.py` | `name`, `input` |
 | `tool_result` | tool output, cut to 4,000 characters | `is_error` |
 | `result` | final answer | `session_id`, `is_error`, `num_turns`, `cost_usd` |
