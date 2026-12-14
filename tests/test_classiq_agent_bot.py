@@ -36,6 +36,20 @@ def test_build_options_confines_agent_to_workspace(tmp_path):
     assert options.sandbox["filesystem"]["allowWrite"] == [str(tmp_path / "creds")]
 
 
+def test_python_executable_goes_first_on_path_and_into_instructions(tmp_path):
+    python = tmp_path / "py" / "bin" / "python3"
+    bot = ClassiqAgentBot(python_executable=python)
+    options = bot.build_options(tmp_path / "ws")
+
+    assert options.env["PATH"].startswith(str(python.parent))
+    assert str(python) in options.system_prompt["append"]
+
+
+def test_no_python_executable_leaves_path_alone(tmp_path):
+    options = ClassiqAgentBot().build_options(tmp_path / "ws")
+    assert "PATH" not in options.env
+
+
 def test_allowed_domains_never_include_all_of_s3():
     assert not any(d.endswith("*.s3.amazonaws.com") for d in DEFAULT_ALLOWED_DOMAINS)
     assert "*.amazonaws.com" not in DEFAULT_ALLOWED_DOMAINS

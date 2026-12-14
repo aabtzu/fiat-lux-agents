@@ -11,7 +11,7 @@ pip install "fiat-lux-agents[agent] @ git+https://github.com/aabtzu/fiat-lux-age
 ## Requirements
 
 - The Classiq Claude plugin on disk. The default path is the Claude Code marketplace install, `~/.claude/plugins/marketplaces/classiq/plugins/classiq-quantum-engineer`.
-- Python with the `classiq` package on the `PATH` the agent's shell sees.
+- Python with the `classiq` package. Pass `python_executable` to name it: the bot puts its folder first on the agent's `PATH` and tells the agent to use it. Use a real interpreter path, not a pyenv or asdf shim; shims write temp files outside the sandbox and fail.
 - Claude authentication for the Agent SDK: `ANTHROPIC_API_KEY`, or a Claude login on the machine.
 - A Classiq token file, `.classiq-credentials`, in `classiq_dir` (default `~/.config/classiq-ai-workspace`). It holds `classiqTokenAccount` and `classiqRefershTokenAccount`, the same format quantum_pente uses.
 

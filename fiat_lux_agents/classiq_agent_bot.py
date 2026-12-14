@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -95,6 +96,7 @@ class ClassiqAgentBot:
         max_turns: int = 40,
         max_budget_usd: float = 2.0,
         system_append: str = DEFAULT_SYSTEM_APPEND,
+        python_executable: str | Path | None = None,
     ):
         self.plugin_path = Path(plugin_path or DEFAULT_PLUGIN_PATH).expanduser()
         self.classiq_dir = Path(classiq_dir or DEFAULT_CLASSIQ_DIR).expanduser()
@@ -103,6 +105,29 @@ class ClassiqAgentBot:
         self.max_turns = max_turns
         self.max_budget_usd = max_budget_usd
         self.system_append = system_append
+        # A Python with the classiq package. Version-manager shims such as pyenv's fail inside
+        # the sandbox (they write temp files outside it), so point at a real interpreter.
+        self.python_executable = (
+            Path(python_executable).expanduser() if python_executable else None
+        )
+
+    def _system_append(self) -> str:
+        if not self.python_executable:
+            return self.system_append
+        return (
+            f"{self.system_append}\n- Run Python with `{self.python_executable}`; "
+            "it has the Classiq SDK installed."
+        )
+
+    def _env(self) -> dict[str, str]:
+        env = {
+            "CLASSIQ_DIR": str(self.classiq_dir),
+            "PYTHON_KEYRING_BACKEND": _FILE_KEYRING_BACKEND,
+        }
+        if self.python_executable:
+            path = os.environ.get("PATH", "")
+            env["PATH"] = f"{self.python_executable.parent}{os.pathsep}{path}"
+        return env
 
     def build_options(
         self, workspace_dir: str | Path, resume_session_id: str | None = None
@@ -118,17 +143,14 @@ class ClassiqAgentBot:
             system_prompt={
                 "type": "preset",
                 "preset": "claude_code",
-                "append": self.system_append,
+                "append": self._system_append(),
             },
             allowed_tools=list(AGENT_TOOLS),
             permission_mode="dontAsk",
             max_turns=self.max_turns,
             max_budget_usd=self.max_budget_usd,
             resume=resume_session_id,
-            env={
-                "CLASSIQ_DIR": str(self.classiq_dir),
-                "PYTHON_KEYRING_BACKEND": _FILE_KEYRING_BACKEND,
-            },
+            env=self._env(),
             sandbox={
                 "enabled": True,
                 "failIfUnavailable": True,
