@@ -294,9 +294,10 @@ ANSWER STYLE (for questions, not changes):
         current_html: str,
         request: str,
         style_refs: Optional[List[Dict]] = None,
+        source_text: Optional[str] = None,
     ) -> Dict:
         """
-        Refine an existing visualization without re-sending document context.
+        Refine an existing visualization, optionally with the source document as reference.
 
         Use for follow-up layout/styling changes where the LLM only needs the
         current HTML. Cheaper and faster than process() since no document text
@@ -313,6 +314,12 @@ ANSWER STYLE (for questions, not changes):
             f"Current visualization HTML:\n\n{current_html}\n\n---\n\n"
             f"Please make this change: {request}"
         )
+        if source_text:
+            text_content = (
+                f"Source document (reference for answering questions and for any "
+                f"data the request needs; copy from it verbatim):\n\n{source_text}\n\n---\n\n"
+                + text_content
+            )
         messages = [{"role": "user", "content": _build_content(text_content, style_refs)}]
         return self._call_and_parse(self._REFINE_SYSTEM_PROMPT, messages)
 
