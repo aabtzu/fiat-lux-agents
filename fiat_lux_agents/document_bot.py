@@ -65,6 +65,15 @@ def _build_content(text: str, style_refs=None):
     return blocks
 
 
+_FIDELITY_RULES = """FIDELITY RULES (default for every request, override only if the user explicitly asks otherwise):
+- This is a factual app. Its purpose is to visually organize the source information, not to interpret or extend it.
+- Reproduce source content verbatim: names, quantities, units, times, dates, amounts, ingredients, steps, and wording. Do not paraphrase, summarize, shorten, reword, reorder steps, or "clean up" text.
+- Do not guess, infer, or fill in missing values. If something is absent from the source, leave it out or leave the cell blank.
+- Do not add your own suggestions, tips, substitutions, nutrition estimates, opinions, or commentary to the visualization or to answers.
+- Do not use web search to enrich or correct the source. Use it only when the user explicitly asks for outside information.
+- Only transform presentation (layout, grouping, color, typography). Summarize, rewrite, suggest, or look things up only when the user asks for it."""
+
+
 class DocumentBot(LLMBase):
     """
     Generates HTML visualizations and answers questions from unstructured document text.
@@ -134,6 +143,8 @@ HTML RULES:
     a min-width on the table (e.g. min-width:600px) so it scrolls horizontally
     on narrow screens instead of collapsing into unreadable wrapped cells
 
+{_FIDELITY_RULES}
+
 DATA-DRIVEN APPROACH (critical — always do this):
 - ALWAYS store the raw records as `window.DOCUMENT_DATA` at the very top of your <script> tag.
   This name is required — the app extracts it to generate charts without re-reading the document.
@@ -185,6 +196,8 @@ WEB SEARCH: You have access to web_search. Use it when the user's request requir
 information (store locations, current prices, facts not in the HTML). Search for each merchant
 individually using its exact name and store number. After ALL searches complete, output ONE
 sentence then ---HTML--- immediately — do NOT list findings or narrate per-merchant results.
+
+{_FIDELITY_RULES}
 
 PRESERVATION RULES (these override every other instinct):
 
