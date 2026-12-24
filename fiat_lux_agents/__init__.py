@@ -40,6 +40,12 @@ except ImportError:
     MCPClient = None
 
 try:
+    from .classiq_agent_bot import AgentEvent, ClassiqAgentBot
+except ImportError:
+    AgentEvent = None
+    ClassiqAgentBot = None
+
+try:
     from .auth import make_auth_blueprint
 except ImportError:
     make_auth_blueprint = None
@@ -80,4 +86,6 @@ __all__ = [
     "make_data_lake_explorer_blueprint",
     "MCPClient",
     "make_auth_blueprint",
+    "AgentEvent",
+    "ClassiqAgentBot",
 ]
