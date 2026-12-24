@@ -38,8 +38,8 @@ _PRIVATE_NETWORKS = [
     ipaddress.ip_network("fe80::/10"),
 ]
 
-_GDOC_RE = re.compile(r"docs\.google\.com/document/d/([A-Za-z0-9_-]+)")
-_GSHEET_RE = re.compile(r"docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]+)")
+_GDOC_RE = re.compile(r"docs\.google\.com/document/(?:u/\d+/)?d/([A-Za-z0-9_-]+)")
+_GSHEET_RE = re.compile(r"docs\.google\.com/spreadsheets/(?:u/\d+/)?d/([A-Za-z0-9_-]+)")
 
 _HEADERS = {
     "User-Agent": "fiat-lux-agents/1.0 (document import)",
@@ -162,7 +162,7 @@ def _fetch_google_export(
         raise ValueError(f"Could not fetch {label}: {e}") from e
 
     # Google redirects to a sign-in page for private docs
-    if resp.status_code == 403 or (
+    if resp.status_code in (401, 403) or (
         "<html" in resp.text[:500].lower() and "sign in" in resp.text[:2000].lower()
     ):
         raise ValueError(
